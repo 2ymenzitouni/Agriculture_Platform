@@ -7,6 +7,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from app.api.router.router import api_router
+from app.core.config import settings
 from app.core.database import Base, engine
 from app.core.database import SessionLocal
 from app.ai.rag.chroma_store import migrate_legacy_embeddings
@@ -35,7 +36,27 @@ async def lifespan(_: FastAPI) -> AsyncGenerator[None, None]:
             logger.info("Migrated %s document embeddings to ChromaDB.", migrated_count)
     finally:
         db.close()
-    yield
+
+    serial_reader = None
+    if settings.IOT_SERIAL_PORT:
+        if settings.IOT_DEVICE_PLANT_ID is None:
+            raise RuntimeError(
+                "IOT_DEVICE_PLANT_ID must be set when IOT_SERIAL_PORT is configured"
+            )
+        from app.iot.serial_ingest import SerialSensorReader
+
+        serial_reader = SerialSensorReader(
+            port=settings.IOT_SERIAL_PORT,
+            baud_rate=settings.IOT_SERIAL_BAUD,
+            plant_id=settings.IOT_DEVICE_PLANT_ID,
+        )
+        serial_reader.start()
+
+    try:
+        yield
+    finally:
+        if serial_reader is not None:
+            serial_reader.stop()
 
 
 # --------------------------------------------------

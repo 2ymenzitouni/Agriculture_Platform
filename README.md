@@ -210,6 +210,11 @@ DEBUG=true
 # JWT Authentication Secret Key (generate a secure random 32+ hex character key)
 SECRET_KEY=32eac2492425cfd9d1d7f0dab1320eefe9be6e33bd8fab6463ebb135805aa4a3
 
+# Optional Proteus/com0com serial ingestion settings; uncomment and replace
+# IOT_SERIAL_PORT=COM5
+# IOT_SERIAL_BAUD=9600
+# IOT_DEVICE_PLANT_ID=<registered-plant-uuid>
+
 # Google Gemini API Key for Document Extraction & RAG Assistant
 GEMINI_API_KEY=your_gemini_api_key_here
 ```
@@ -449,6 +454,19 @@ Record real-time telemetry metrics for a monitored plant.
     "recorded_at": "2026-10-13T18:10:00.000000"
   }
   ```
+
+#### `POST /api/sensors/sensor-readings/iot`
+Record a reading from an ESP32/Proteus device. This writes to the same `sensor_readings` table as the web interface.
+- **Authentication**: Set both `IOT_DEVICE_API_KEY` and the authorized `IOT_DEVICE_PLANT_ID` in the backend `.env`, then restart the backend; send the key in the `X-Device-API-Key` header. The endpoint returns `503` until both are configured.
+- **Request Body** (`application/json`): the same fields as the web endpoint, including a registered `plant_id`.
+
+#### Proteus via com0com (serial-to-database)
+To ingest the ESP32 sketch's JSON serial output without Wi-Fi or an HTTP API key:
+1. Configure the Proteus COMPIM component to use one com0com port at `9600` baud. Set `IOT_SERIAL_PORT` in `.env` to the paired com0com port on the PC, and set `IOT_SERIAL_BAUD=9600`.
+2. Set `IOT_DEVICE_PLANT_ID` in `.env` and `PLANT_ID` in `backend/app/iot/esp32_agriculture/esp32_agriculture.ino` to the same registered plant UUID.
+3. Install the updated backend requirements, rebuild the sketch, then start FastAPI. Its serial listener will save each valid JSON line into `sensor_readings`.
+
+The backend opens the PC-side paired COM port, so it must not be the same port Proteus COMPIM is using. The HTTP IoT endpoint above remains available as a separate ingestion option.
 
 #### `GET /api/sensors/sensor-readings/plant/{plant_id}`
 Retrieve historical sensor readings for a plant in reverse chronological order.
