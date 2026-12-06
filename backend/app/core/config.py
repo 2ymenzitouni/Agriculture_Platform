@@ -1,4 +1,5 @@
 from pathlib import Path
+from uuid import UUID
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 # Trace up from app/core/config.py to Agriculture_Platform/ where .env is located
@@ -17,6 +18,10 @@ class Settings(BaseSettings):
     # JWT Settings
     ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 30
+    IOT_DEVICE_API_KEY: str | None = None
+    IOT_DEVICE_PLANT_ID: UUID | None = None
+    IOT_SERIAL_PORT: str | None = None
+    IOT_SERIAL_BAUD: int = 9600
 
     model_config = SettingsConfigDict(
         env_file=ENV_PATH,

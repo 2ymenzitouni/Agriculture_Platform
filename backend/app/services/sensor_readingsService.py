@@ -27,6 +27,20 @@ class SensorReadingService:
         self.db.refresh(db_reading)
         return db_reading
 
+    def create_device_reading(self, reading_in: SensorReadingCreate) -> SensorReading:
+        plant = self.db.query(Plant).filter(Plant.id == reading_in.plant_id).first()
+        if not plant:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Plant not found",
+            )
+
+        db_reading = SensorReading(**reading_in.model_dump())
+        self.db.add(db_reading)
+        self.db.commit()
+        self.db.refresh(db_reading)
+        return db_reading
+
     def get_readings_by_plant(
         self,
         plant_id: UUID,

@@ -12,6 +12,7 @@ python-multipart>=0.0.9
 google-genai>=2.20.0
 langchain-google-genai>=4.4.3,<5.0.0
 python-dotenv
+pyserial>=3.5
 psycopg2-binary
 pypdf
 asyncpg
